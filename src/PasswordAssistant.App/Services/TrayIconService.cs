@@ -6,6 +6,7 @@ namespace PasswordAssistant.App.Services;
 public sealed class TrayIconService : IDisposable
 {
     private readonly WinForms.NotifyIcon _notifyIcon;
+    private readonly Icon _icon;
 
     public TrayIconService(Action show, Action lockVault, Action exit)
     {
@@ -14,10 +15,13 @@ public sealed class TrayIconService : IDisposable
         menu.Items.Add("锁定保险库", null, (_, _) => lockVault());
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add("退出", null, (_, _) => exit());
+        _icon = Environment.ProcessPath is { } executablePath
+            ? Icon.ExtractAssociatedIcon(executablePath) ?? (Icon)SystemIcons.Shield.Clone()
+            : (Icon)SystemIcons.Shield.Clone();
         _notifyIcon = new WinForms.NotifyIcon
         {
             Text = "密码助手",
-            Icon = SystemIcons.Shield,
+            Icon = _icon,
             Visible = true,
             ContextMenuStrip = menu
         };
@@ -29,5 +33,6 @@ public sealed class TrayIconService : IDisposable
         _notifyIcon.Visible = false;
         _notifyIcon.ContextMenuStrip?.Dispose();
         _notifyIcon.Dispose();
+        _icon.Dispose();
     }
 }

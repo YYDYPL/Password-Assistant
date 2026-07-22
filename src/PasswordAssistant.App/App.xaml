@@ -19,6 +19,8 @@
             <SolidColorBrush x:Key="AppMutedTextBrush" Color="#687586" />
             <SolidColorBrush x:Key="AppSuccessBrush" Color="#147D64" />
             <SolidColorBrush x:Key="AppWarningBrush" Color="#A65300" />
+            <SolidColorBrush x:Key="AppWarmBrush" Color="#B66A2C" />
+            <SolidColorBrush x:Key="AppWarmSurfaceBrush" Color="#FFF4E5" />
 
             <ControlTemplate x:Key="StandardButtonTemplate" TargetType="Button">
                 <Border x:Name="Root"

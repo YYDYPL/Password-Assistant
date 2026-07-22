@@ -80,6 +80,31 @@ public sealed class AiCredentialExtractorTests
     }
 
     [Fact]
+    public async Task Extract_UsesBackupProviderAfterPrimaryFailure()
+    {
+        var calls = 0;
+        var settings = Settings with
+        {
+            BackupEndpoint = "https://backup.example.invalid/v1/chat/completions",
+            BackupModel = "backup-vision",
+            BackupApiKey = "backup-key"
+        };
+        var extractor = CreateExtractor((_, _) =>
+        {
+            calls++;
+            return calls == 1
+                ? Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadGateway))
+                : JsonResponse(ResultJson(password: "from-backup"));
+        });
+
+        var result = await extractor.ExtractAsync([1], settings);
+
+        Assert.Equal(2, calls);
+        Assert.Equal("from-backup", result.Password);
+        Assert.Contains(result.Warnings!, warning => warning.Contains("备用模型", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Extract_HonorsCallerCancellation()
     {
         var extractor = CreateExtractor(async (_, token) =>

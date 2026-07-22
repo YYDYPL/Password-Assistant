@@ -110,6 +110,32 @@ public sealed class VaultService(VaultDatabase database, CryptoService crypto) :
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    public async Task<bool> VerifyMasterPasswordAsync(string masterPassword, CancellationToken cancellationToken = default)
+    {
+        var currentKey = RequireKey();
+        var header = await database.ReadHeaderAsync(cancellationToken)
+            ?? throw new InvalidOperationException("保险库尚未初始化。");
+        var wrappingKey = crypto.DeriveKey(masterPassword, header.Salt, header.OpsLimit, header.MemLimit);
+        byte[]? candidateKey = null;
+        try
+        {
+            candidateKey = crypto.Decrypt(
+                new EncryptedPayload(header.WrapNonce, header.WrappedKey),
+                wrappingKey,
+                VaultKeyAad);
+            return CryptographicOperations.FixedTimeEquals(currentKey, candidateKey);
+        }
+        catch (CryptographicException)
+        {
+            return false;
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(wrappingKey);
+            if (candidateKey is not null) CryptographicOperations.ZeroMemory(candidateKey);
+        }
+    }
+
     public async Task<CredentialRecord> SaveAsync(CredentialDraft draft, Guid? id = null, CancellationToken cancellationToken = default)
     {
         var key = RequireKey();
@@ -410,25 +436,30 @@ public sealed class VaultService(VaultDatabase database, CryptoService crypto) :
 
     private static void ValidateAiSettings(AiProviderSettings settings)
     {
-        if (!Uri.TryCreate(settings.Endpoint, UriKind.Absolute, out var endpoint))
-        {
-            throw new ArgumentException("AI 接口地址无效。", nameof(settings));
-        }
-
-        var loopback = endpoint.IsLoopback;
-        if (!loopback && endpoint.Scheme != Uri.UriSchemeHttps)
-        {
-            throw new ArgumentException("非本机 AI 接口必须使用 HTTPS。", nameof(settings));
-        }
-
-        if (string.IsNullOrWhiteSpace(settings.Model) || string.IsNullOrWhiteSpace(settings.ApiKey))
-        {
-            throw new ArgumentException("模型和 API Key 不能为空。", nameof(settings));
-        }
+        ValidateAiProvider(settings.Primary, "主");
+        if (settings.Backup is not null) ValidateAiProvider(settings.Backup, "备用");
 
         if (settings.TimeoutSeconds is < 10 or > 180)
         {
             throw new ArgumentException("超时时间必须在 10 到 180 秒之间。", nameof(settings));
+        }
+    }
+
+    private static void ValidateAiProvider(AiProviderConfiguration provider, string label)
+    {
+        if (!Uri.TryCreate(provider.Endpoint, UriKind.Absolute, out var endpoint))
+        {
+            throw new ArgumentException($"{label} AI 接口地址无效。", nameof(provider));
+        }
+
+        if (!endpoint.IsLoopback && endpoint.Scheme != Uri.UriSchemeHttps)
+        {
+            throw new ArgumentException($"{label} AI 的非本机接口必须使用 HTTPS。", nameof(provider));
+        }
+
+        if (string.IsNullOrWhiteSpace(provider.Model) || string.IsNullOrWhiteSpace(provider.ApiKey))
+        {
+            throw new ArgumentException($"{label} AI 的模型和 API Key 不能为空。", nameof(provider));
         }
     }
 }

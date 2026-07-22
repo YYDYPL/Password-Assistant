@@ -32,6 +32,7 @@ public partial class App : System.Windows.Application
         _vault = new VaultService(database, new CryptoService());
         _clipboard = new SecureClipboardService(Dispatcher);
         var appSettings = new ApplicationSettingsService(Path.Combine(dataDirectory, "app-settings.json"));
+        var windowsHello = new WindowsHelloService(Path.Combine(dataDirectory, "windows-hello.dat"));
         var window = new MainWindow(
             _vault,
             new QuickSearchService(),
@@ -39,7 +40,9 @@ public partial class App : System.Windows.Application
             new AiCredentialExtractor(),
             _clipboard,
             appSettings,
-            new GlobalHotkeyService());
+            new GlobalHotkeyService(),
+            windowsHello,
+            new BrowserCsvImportService());
         MainWindow = window;
 
         _singleInstance.ActivationRequested += (_, _) => Dispatcher.Invoke(window.ShowAndActivate);

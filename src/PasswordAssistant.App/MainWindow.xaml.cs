@@ -22,6 +22,8 @@ public partial class MainWindow : Window
     private readonly ISecureClipboardService _clipboard;
     private readonly ApplicationSettingsService _settingsService;
     private readonly GlobalHotkeyService _hotkeys;
+    private readonly IWindowsHelloService _windowsHello;
+    private readonly IBrowserCsvImportService _browserImport;
     private readonly MainViewModel _viewModel;
     private readonly DispatcherTimer _idleTimer;
     private ApplicationSettings _settings;
@@ -38,7 +40,9 @@ public partial class MainWindow : Window
         IAiCredentialExtractor extractor,
         ISecureClipboardService clipboard,
         ApplicationSettingsService settingsService,
-        GlobalHotkeyService hotkeys)
+        GlobalHotkeyService hotkeys,
+        IWindowsHelloService windowsHello,
+        IBrowserCsvImportService browserImport)
     {
         InitializeComponent();
         _vault = vault;
@@ -48,6 +52,8 @@ public partial class MainWindow : Window
         _clipboard = clipboard;
         _settingsService = settingsService;
         _hotkeys = hotkeys;
+        _windowsHello = windowsHello;
+        _browserImport = browserImport;
         _settings = settingsService.Load();
         _viewModel = new MainViewModel(vault, search);
         DataContext = _viewModel;
@@ -93,6 +99,7 @@ public partial class MainWindow : Window
             ConfigureLockScreen();
             LockOverlay.Visibility = Visibility.Visible;
             VaultContent.IsEnabled = false;
+            await RefreshWindowsHelloButtonAsync();
             FocusMasterPassword();
         }
         catch (Exception exception)
@@ -104,6 +111,39 @@ public partial class MainWindow : Window
     private void OnSourceInitialized(object? sender, EventArgs eventArgs) => AttachHotkeys();
 
     private async void OnUnlockClick(object sender, RoutedEventArgs eventArgs) => await UnlockOrCreateAsync();
+
+    private async void OnWindowsHelloUnlockClick(object sender, RoutedEventArgs eventArgs)
+    {
+        WindowsHelloUnlockButton.IsEnabled = false;
+        LockError.Text = string.Empty;
+        try
+        {
+            var credential = await _windowsHello.RequestCredentialAsync();
+            if (credential.Status != WindowsHelloCredentialStatus.Verified || credential.MasterPassword is null)
+            {
+                LockError.Text = credential.Message;
+                return;
+            }
+
+            if (!await _vault.UnlockAsync(credential.MasterPassword))
+            {
+                _windowsHello.Disable();
+                WindowsHelloUnlockButton.Visibility = Visibility.Collapsed;
+                LockError.Text = "PIN 解锁绑定已失效，请使用主密码解锁后重新启用。";
+                return;
+            }
+
+            ShowUnlocked();
+        }
+        catch (Exception exception)
+        {
+            LockError.Text = exception.Message;
+        }
+        finally
+        {
+            WindowsHelloUnlockButton.IsEnabled = true;
+        }
+    }
 
     private async void OnMasterPasswordKeyDown(object sender, KeyEventArgs eventArgs)
     {
@@ -179,6 +219,23 @@ public partial class MainWindow : Window
             ? Visibility.Visible
             : Visibility.Collapsed;
         LockedRestoreButton.Visibility = Visibility.Visible;
+        WindowsHelloUnlockButton.Visibility = !_isSetup && _windowsHello.IsConfigured
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    private async Task RefreshWindowsHelloButtonAsync()
+    {
+        WindowsHelloUnlockButton.Visibility = !_isSetup && _windowsHello.IsConfigured
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        if (WindowsHelloUnlockButton.Visibility == Visibility.Visible)
+        {
+            WindowsHelloUnlockButton.IsEnabled = await _windowsHello.IsAvailableAsync();
+            WindowsHelloUnlockButton.ToolTip = WindowsHelloUnlockButton.IsEnabled
+                ? "调用 Windows 系统验证，不会读取 PIN"
+                : "请先在 Windows 设置中配置 PIN 或 Windows Hello";
+        }
     }
 
     private async void OnAddClick(object sender, RoutedEventArgs eventArgs)
@@ -360,14 +417,15 @@ public partial class MainWindow : Window
     {
         try
         {
+            var settings = await EnsureAiSettingsAsync();
+            if (settings is null) return;
             using var image = _capture.ReadClipboardImage();
             if (image is null)
             {
-                ShowError("剪贴板中没有图片。 ");
+                ShowError("剪贴板中没有可读取的图片。请复制 PNG/JPEG 图片、截图或图片文件后重试。");
                 return;
             }
-            var settings = await EnsureAiSettingsAsync();
-            if (settings is not null) await ImportImageAsync(image, settings);
+            await ImportImageAsync(image, settings);
         }
         catch (Exception exception)
         {
@@ -379,13 +437,55 @@ public partial class MainWindow : Window
     {
         if (!_vault.IsUnlocked || !eventArgs.Data.GetDataPresent(DataFormats.FileDrop)) return;
         var files = eventArgs.Data.GetData(DataFormats.FileDrop) as string[];
-        var path = files?.FirstOrDefault(file => new[] { ".png", ".jpg", ".jpeg" }.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase));
+        var path = files?.FirstOrDefault(ScreenCaptureService.IsSupportedImagePath);
         if (path is null) return;
         try
         {
             using var image = _capture.ReadFile(path);
             var settings = await EnsureAiSettingsAsync();
             if (settings is not null) await ImportImageAsync(image, settings);
+        }
+        catch (Exception exception)
+        {
+            ShowError(exception.Message);
+        }
+    }
+
+    private async void OnBrowserImportClick(object sender, RoutedEventArgs eventArgs)
+    {
+        var fileDialog = new OpenFileDialog
+        {
+            Title = "选择浏览器导出的密码 CSV",
+            Filter = "浏览器密码 CSV (*.csv)|*.csv|所有文件 (*.*)|*.*",
+            CheckFileExists = true
+        };
+        if (fileDialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            var parsed = _browserImport.Read(fileDialog.FileName);
+            if (parsed.Credentials.Count == 0)
+            {
+                ShowError("CSV 中没有可导入的凭据。");
+                return;
+            }
+
+            var preview = new BrowserImportWindow(parsed) { Owner = this };
+            if (preview.ShowDialog() != true) return;
+
+            var imported = 0;
+            var updated = 0;
+            foreach (var draft in preview.SelectedDrafts)
+            {
+                var duplicate = _search.FindDuplicate(_vault.Records, draft);
+                var updateId = preview.UpdateDuplicates ? duplicate?.Id : null;
+                await _vault.SaveAsync(draft, updateId);
+                if (updateId.HasValue) updated++;
+                else imported++;
+            }
+
+            _viewModel.Refresh();
+            SetStatus($"浏览器导入完成：新增 {imported} 条，更新 {updated} 条。");
         }
         catch (Exception exception)
         {
@@ -415,7 +515,7 @@ public partial class MainWindow : Window
 
     private void OpenSettings()
     {
-        var settings = new SettingsWindow(_vault, _settingsService, _extractor) { Owner = this };
+        var settings = new SettingsWindow(_vault, _settingsService, _extractor, _windowsHello) { Owner = this };
         settings.ShowDialog();
         if (settings.ApplicationSettingsChanged)
         {
@@ -462,6 +562,7 @@ public partial class MainWindow : Window
         try
         {
             await _vault.RestoreAsync(fileDialog.FileName, passwordDialog.Password);
+            _windowsHello.Disable();
             _isSetup = false;
             ShowUnlocked();
             SetStatus("备份已恢复。 ");
@@ -486,6 +587,7 @@ public partial class MainWindow : Window
                 VaultContent.IsEnabled = false;
                 _isSetup = false;
                 ConfigureLockScreen();
+                _ = RefreshWindowsHelloButtonAsync();
                 MasterPasswordBox.Clear();
                 ConfirmPasswordBox.Clear();
                 VisibleMasterPasswordBox.Clear();

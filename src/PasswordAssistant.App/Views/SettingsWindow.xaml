@@ -18,23 +18,70 @@
         <TextBlock Text="设置" FontSize="23" FontWeight="SemiBold" />
         <ScrollViewer Grid.Row="1" Margin="0,18,0,18" VerticalScrollBarVisibility="Auto">
             <StackPanel>
-                <TextBlock Text="AI 识别" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12" />
-                <TextBlock Text="完整接口地址" />
-                <TextBox x:Name="EndpointBox" Margin="0,5,0,12" Text="https://api.openai.com/v1/chat/completions" />
-                <TextBlock Text="模型" />
-                <TextBox x:Name="ModelBox" Margin="0,5,0,12" Text="gpt-4.1-mini" />
-                <TextBlock Text="API Key" />
-                <Grid Margin="0,5,0,12">
+                <TextBlock Text="AI 识别" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,14" />
+                <TextBlock Text="主模型" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AppAccentBrush}" Margin="0,0,0,10" />
+                <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="140" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <PasswordBox x:Name="ApiKeyBox" PasswordChanged="OnApiKeyPasswordChanged" />
-                    <TextBox x:Name="VisibleApiKeyBox" Visibility="Collapsed" TextChanged="OnVisibleApiKeyChanged" />
-                    <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" Margin="6,0,0,0" Content="&#xE7B3;" ToolTip="显示或隐藏 API Key" Checked="OnRevealApiKeyChecked" Unchecked="OnRevealApiKeyUnchecked" />
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="完整接口地址" VerticalAlignment="Center" Margin="0,0,10,10" />
+                    <TextBox x:Name="EndpointBox" Grid.Column="1" Margin="0,0,0,10" Text="https://api.openai.com/v1/chat/completions" />
+                    <TextBlock Grid.Row="1" Text="模型" VerticalAlignment="Center" Margin="0,0,10,10" />
+                    <TextBox x:Name="ModelBox" Grid.Row="1" Grid.Column="1" Margin="0,0,0,10" Text="gpt-4.1-mini" />
+                    <TextBlock Grid.Row="2" Text="API Key" VerticalAlignment="Center" />
+                    <Grid Grid.Row="2" Grid.Column="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <PasswordBox x:Name="ApiKeyBox" PasswordChanged="OnApiKeyPasswordChanged" />
+                        <TextBox x:Name="VisibleApiKeyBox" Visibility="Collapsed" TextChanged="OnVisibleApiKeyChanged" />
+                        <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" Margin="6,0,0,0" Content="&#xE7B3;" ToolTip="显示或隐藏主 API Key" Checked="OnRevealApiKeyChecked" Unchecked="OnRevealApiKeyUnchecked" />
+                    </Grid>
                 </Grid>
-                <TextBlock Text="超时（秒）" />
-                <TextBox x:Name="TimeoutBox" Margin="0,5,0,12" Text="45" />
+
+                <TextBlock Text="备用模型" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AppWarningBrush}" Margin="0,20,0,4" />
+                <TextBlock Text="主模型请求失败、超时或返回无效 JSON 时自动切换；三项全部留空即可关闭备用模型。" Foreground="{DynamicResource AppMutedTextBrush}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="140" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="完整接口地址" VerticalAlignment="Center" Margin="0,0,10,10" />
+                    <TextBox x:Name="BackupEndpointBox" Grid.Column="1" Margin="0,0,0,10" />
+                    <TextBlock Grid.Row="1" Text="模型" VerticalAlignment="Center" Margin="0,0,10,10" />
+                    <TextBox x:Name="BackupModelBox" Grid.Row="1" Grid.Column="1" Margin="0,0,0,10" />
+                    <TextBlock Grid.Row="2" Text="API Key" VerticalAlignment="Center" />
+                    <Grid Grid.Row="2" Grid.Column="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <PasswordBox x:Name="BackupApiKeyBox" PasswordChanged="OnBackupApiKeyPasswordChanged" />
+                        <TextBox x:Name="VisibleBackupApiKeyBox" Visibility="Collapsed" TextChanged="OnVisibleBackupApiKeyChanged" />
+                        <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" Margin="6,0,0,0" Content="&#xE7B3;" ToolTip="显示或隐藏备用 API Key" Checked="OnRevealBackupApiKeyChecked" Unchecked="OnRevealBackupApiKeyUnchecked" />
+                    </Grid>
+                </Grid>
+
+                <Grid Margin="0,14,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="140" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="单次超时（秒）" VerticalAlignment="Center" />
+                    <TextBox x:Name="TimeoutBox" Grid.Column="1" Text="45" />
+                </Grid>
                 <CheckBox x:Name="CloudConsentBox" Content="我了解原始截图会发送给所配置的 AI 服务" Margin="0,2,0,12" />
                 <StackPanel Orientation="Horizontal">
                     <Button Content="测试连接" Width="100" Click="OnTestClick" />
@@ -61,6 +108,31 @@
                     <TextBox x:Name="AutoLockBox" Grid.Row="2" Grid.Column="1" />
                 </Grid>
                 <Button Style="{StaticResource PrimaryButtonStyle}" Content="保存应用设置" Width="120" HorizontalAlignment="Left" Margin="0,12,0,0" Click="OnSaveAppClick" />
+
+                <Separator Margin="0,22,0,18" />
+                <TextBlock Text="Windows Hello / PIN" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <TextBlock Text="启用后可通过 Windows 系统验证便捷解锁。应用不会读取或保存你的 PIN。" Foreground="{DynamicResource AppMutedTextBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="190" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="当前主密码" VerticalAlignment="Center" />
+                    <Grid Grid.Column="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <PasswordBox x:Name="HelloPasswordBox" PasswordChanged="OnHelloPasswordChanged" />
+                        <TextBox x:Name="VisibleHelloPasswordBox" Visibility="Collapsed" TextChanged="OnVisibleHelloPasswordChanged" />
+                        <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" Margin="6,0,0,0" Content="&#xE7B3;" ToolTip="显示或隐藏主密码" Checked="OnRevealHelloPasswordChecked" Unchecked="OnRevealHelloPasswordUnchecked" />
+                    </Grid>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Margin="190,10,0,0">
+                    <Button x:Name="EnableWindowsHelloButton" Style="{StaticResource PrimaryButtonStyle}" Content="启用 PIN 解锁" Width="118" Click="OnEnableWindowsHelloClick" />
+                    <Button x:Name="DisableWindowsHelloButton" Content="关闭 PIN 解锁" Width="118" Margin="10,0,0,0" Click="OnDisableWindowsHelloClick" />
+                </StackPanel>
+                <TextBlock x:Name="WindowsHelloStatusText" Foreground="{DynamicResource AppMutedTextBrush}" Margin="190,8,0,0" TextWrapping="Wrap" />
 
                 <Separator Margin="0,22,0,18" />
                 <TextBlock Text="主密码" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12" />

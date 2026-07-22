@@ -17,6 +17,8 @@ public partial class AiImportWindow : Window
     public AiImportWindow(CapturedImage image, AiProviderSettings settings, IAiCredentialExtractor extractor)
     {
         InitializeComponent();
+        KindBox.ItemsSource = CredentialKindCatalog.All;
+        KindBox.SelectedValue = CredentialKind.Other;
         _image = image;
         _settings = settings;
         _extractor = extractor;
@@ -55,12 +57,7 @@ public partial class AiImportWindow : Window
     private void Populate(ExtractionResult result)
     {
         ServiceNameBox.Text = result.ServiceName ?? string.Empty;
-        KindBox.SelectedIndex = result.ToDraft().Metadata.Kind switch
-        {
-            CredentialKind.Website => 0,
-            CredentialKind.Application => 1,
-            _ => 2
-        };
+        KindBox.SelectedValue = result.ToDraft().Metadata.Kind;
         TargetBox.Text = result.Url ?? string.Empty;
         UsernameBox.Text = result.Username ?? string.Empty;
         PasswordBox.Password = result.Password ?? string.Empty;
@@ -81,12 +78,9 @@ public partial class AiImportWindow : Window
 
     private void OnSaveClick(object sender, RoutedEventArgs eventArgs)
     {
-        var kind = KindBox.SelectedIndex switch
-        {
-            0 => CredentialKind.Website,
-            1 => CredentialKind.Application,
-            _ => CredentialKind.Other
-        };
+        var kind = KindBox.SelectedValue is CredentialKind selectedKind
+            ? selectedKind
+            : CredentialKind.Other;
         var metadata = new CredentialMetadata(
             ServiceNameBox.Text.Trim(),
             kind,

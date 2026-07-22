@@ -9,6 +9,21 @@ public enum CredentialKind
     Other
 }
 
+public sealed record CredentialKindOption(CredentialKind Value, string Label)
+{
+    public override string ToString() => Label;
+}
+
+public static class CredentialKindCatalog
+{
+    public static IReadOnlyList<CredentialKindOption> All { get; } =
+    [
+        new(CredentialKind.Website, "网站"),
+        new(CredentialKind.Application, "应用"),
+        new(CredentialKind.Other, "其他")
+    ];
+}
+
 public sealed record CredentialMetadata(
     string ServiceName,
     CredentialKind Kind,
@@ -86,4 +101,23 @@ public sealed class ExtractionResult
     };
 }
 
-public sealed record AiProviderSettings(string Endpoint, string Model, string ApiKey, int TimeoutSeconds = 45);
+public sealed record AiProviderConfiguration(string Endpoint, string Model, string ApiKey);
+
+public sealed record AiProviderSettings(
+    string Endpoint,
+    string Model,
+    string ApiKey,
+    int TimeoutSeconds = 45,
+    string BackupEndpoint = "",
+    string BackupModel = "",
+    string BackupApiKey = "")
+{
+    public AiProviderConfiguration Primary => new(Endpoint, Model, ApiKey);
+
+    public AiProviderConfiguration? Backup =>
+        string.IsNullOrWhiteSpace(BackupEndpoint) &&
+        string.IsNullOrWhiteSpace(BackupModel) &&
+        string.IsNullOrWhiteSpace(BackupApiKey)
+            ? null
+            : new AiProviderConfiguration(BackupEndpoint, BackupModel, BackupApiKey);
+}

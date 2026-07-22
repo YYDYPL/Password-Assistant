@@ -11,12 +11,14 @@ public partial class RecordEditorWindow : Window
     public RecordEditorWindow(CredentialDraft? draft = null, bool isEditing = false)
     {
         InitializeComponent();
+        KindBox.ItemsSource = CredentialKindCatalog.All;
+        KindBox.SelectedValue = CredentialKind.Website;
         Heading.Text = isEditing ? "编辑凭据" : "新增凭据";
         Title = Heading.Text;
         if (draft is not null)
         {
             ServiceNameBox.Text = draft.Metadata.ServiceName;
-            KindBox.SelectedIndex = (int)draft.Metadata.Kind;
+            KindBox.SelectedValue = draft.Metadata.Kind;
             TargetBox.Text = draft.Metadata.Target;
             UsernameBox.Text = draft.Metadata.Username;
             PasswordInput.Password = draft.Secret.Password;
@@ -48,10 +50,8 @@ public partial class RecordEditorWindow : Window
         DialogResult = true;
     }
 
-    private CredentialKind GetKind() => KindBox.SelectedItem is ComboBoxItem item &&
-        Enum.TryParse<CredentialKind>(item.Tag?.ToString(), out var kind)
-            ? kind
-            : CredentialKind.Other;
+    private CredentialKind GetKind() =>
+        KindBox.SelectedValue is CredentialKind kind ? kind : CredentialKind.Other;
 
     private void OnRevealChecked(object sender, RoutedEventArgs eventArgs)
     {

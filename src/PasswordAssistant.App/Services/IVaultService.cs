@@ -10,6 +10,7 @@ public interface IVaultService
     Task<bool> IsInitializedAsync(CancellationToken cancellationToken = default);
     Task InitializeAsync(string masterPassword, CancellationToken cancellationToken = default);
     Task<bool> UnlockAsync(string masterPassword, CancellationToken cancellationToken = default);
+    Task<bool> VerifyMasterPasswordAsync(string masterPassword, CancellationToken cancellationToken = default);
     void Lock();
     Task<CredentialRecord> SaveAsync(CredentialDraft draft, Guid? id = null, CancellationToken cancellationToken = default);
     Task<CredentialSecret> GetSecretAsync(Guid id, CancellationToken cancellationToken = default);

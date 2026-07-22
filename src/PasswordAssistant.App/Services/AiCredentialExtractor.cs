@@ -41,15 +41,50 @@ public sealed class AiCredentialExtractor : IAiCredentialExtractor
             throw new ArgumentException("截图内容为空。", nameof(pngImage));
         }
 
-        ValidateEndpoint(settings.Endpoint);
+        try
+        {
+            return await ExtractWithProviderAsync(pngImage, settings.Primary, settings.TimeoutSeconds, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception primaryException) when (settings.Backup is not null)
+        {
+            try
+            {
+                var result = await ExtractWithProviderAsync(pngImage, settings.Backup, settings.TimeoutSeconds, cancellationToken);
+                result.Warnings!.Insert(0, "主 AI 服务不可用，已自动切换到备用模型。");
+                return result;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception backupException)
+            {
+                throw new AiExtractionException(
+                    "主 AI 和备用 AI 均识别失败，请检查接口、模型、API Key 或网络。",
+                    new AggregateException(primaryException, backupException));
+            }
+        }
+    }
+
+    private async Task<ExtractionResult> ExtractWithProviderAsync(
+        byte[] pngImage,
+        AiProviderConfiguration provider,
+        int timeoutSeconds,
+        CancellationToken cancellationToken)
+    {
+        ValidateEndpoint(provider.Endpoint);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
+        timeout.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
         using var client = _clientFactory();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", settings.ApiKey);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", provider.ApiKey);
 
         var imageUrl = $"data:image/png;base64,{Convert.ToBase64String(pngImage)}";
         var request = new ChatRequest(
-            settings.Model,
+            provider.Model,
             new { type = "json_object" },
             [
                 new ChatMessage("system", SystemPrompt),
@@ -60,7 +95,7 @@ public sealed class AiCredentialExtractor : IAiCredentialExtractor
                 })
             ]);
 
-        using var response = await client.PostAsJsonAsync(settings.Endpoint, request, JsonOptions, timeout.Token);
+        using var response = await client.PostAsJsonAsync(provider.Endpoint, request, JsonOptions, timeout.Token);
         if (!response.IsSuccessStatusCode)
         {
             throw new AiExtractionException($"AI 服务返回 HTTP {(int)response.StatusCode}。请检查接口、模型和额度。");

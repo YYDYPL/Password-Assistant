@@ -2,6 +2,7 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media.Imaging;
@@ -97,28 +98,31 @@ public sealed class ScreenCaptureService : IScreenCaptureService
     public CapturedImage? ReadClipboardImage(bool clearIfUnchanged = true)
     {
         var before = GetClipboardSequenceNumber();
-        BitmapSource? bitmap = null;
-        for (var attempt = 0; attempt < 3 && bitmap is null; attempt++)
+        byte[]? bytes = null;
+        for (var attempt = 0; attempt < 5 && bytes is null; attempt++)
         {
             try
             {
-                if (Clipboard.ContainsImage())
+                var dataObject = Clipboard.GetDataObject();
+                if (dataObject is not null) bytes = ExtractImageBytes(dataObject);
+
+                if (bytes is null && WinForms.Clipboard.ContainsImage())
                 {
-                    bitmap = Clipboard.GetImage();
+                    using var image = WinForms.Clipboard.GetImage();
+                    if (image is not null) bytes = ImageUtilities.NormalizePng(image);
                 }
             }
-            catch (COMException)
+            catch (Exception exception) when (exception is COMException or ExternalException)
             {
-                Thread.Sleep(40);
+                Thread.Sleep(50 * (attempt + 1));
             }
         }
 
-        if (bitmap is null)
+        if (bytes is null)
         {
             return null;
         }
 
-        var bytes = ImageUtilities.FromBitmapSource(bitmap);
         if (clearIfUnchanged && before == GetClipboardSequenceNumber())
         {
             try { Clipboard.Clear(); } catch (COMException) { }
@@ -126,6 +130,88 @@ public sealed class ScreenCaptureService : IScreenCaptureService
 
         return new CapturedImage(bytes);
     }
+
+    internal static byte[]? ExtractImageBytes(System.Windows.IDataObject dataObject)
+    {
+        ArgumentNullException.ThrowIfNull(dataObject);
+
+        foreach (var format in new[] { "PNG", "image/png", DataFormats.Bitmap })
+        {
+            try
+            {
+                if (!dataObject.GetDataPresent(format, true)) continue;
+                var bytes = NormalizeClipboardValue(dataObject.GetData(format, true));
+                if (bytes is not null) return bytes;
+            }
+            catch (Exception exception) when (exception is COMException or ExternalException or ArgumentException)
+            {
+            }
+        }
+
+        if (dataObject.GetDataPresent(DataFormats.FileDrop, true) &&
+            dataObject.GetData(DataFormats.FileDrop, true) is string[] paths)
+        {
+            var path = paths.FirstOrDefault(IsSupportedImagePath);
+            if (path is not null)
+            {
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var image = Image.FromStream(stream, useEmbeddedColorManagement: true, validateImageData: true);
+                return ImageUtilities.NormalizePng(image);
+            }
+        }
+
+        if (dataObject.GetDataPresent(DataFormats.Html, true) &&
+            dataObject.GetData(DataFormats.Html, true) is string html)
+        {
+            var match = Regex.Match(
+                html,
+                "data:image/(?:png|jpe?g|gif|bmp);base64,(?<data>[A-Za-z0-9+/=\\r\\n]+)",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            if (match.Success)
+            {
+                var encoded = match.Groups["data"].Value.Replace("\r", string.Empty).Replace("\n", string.Empty);
+                return NormalizeClipboardValue(Convert.FromBase64String(encoded));
+            }
+        }
+
+        return null;
+    }
+
+    private static byte[]? NormalizeClipboardValue(object? value)
+    {
+        switch (value)
+        {
+            case BitmapSource bitmapSource:
+                return ImageUtilities.FromBitmapSource(bitmapSource);
+            case Image image:
+                return ImageUtilities.NormalizePng(image);
+            case byte[] bytes:
+                using (var stream = new MemoryStream(bytes, writable: false))
+                using (var decoded = Image.FromStream(stream, useEmbeddedColorManagement: true, validateImageData: true))
+                {
+                    return ImageUtilities.NormalizePng(decoded);
+                }
+            case Stream source:
+                var originalPosition = source.CanSeek ? source.Position : 0;
+                try
+                {
+                    if (source.CanSeek) source.Position = 0;
+                    using var copy = new MemoryStream();
+                    source.CopyTo(copy);
+                    return NormalizeClipboardValue(copy.ToArray());
+                }
+                finally
+                {
+                    if (source.CanSeek) source.Position = originalPosition;
+                }
+            default:
+                return null;
+        }
+    }
+
+    public static bool IsSupportedImagePath(string path) =>
+        new[] { ".png", ".jpg", ".jpeg", ".bmp", ".gif" }
+            .Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 
     public CapturedImage ReadFile(string path)
     {

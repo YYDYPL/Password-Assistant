@@ -29,14 +29,15 @@
                 <DockPanel Margin="14" LastChildFill="False">
                     <StackPanel DockPanel.Dock="Top">
                         <StackPanel Orientation="Horizontal" Margin="8,10,8,22">
-                            <Border Width="34" Height="34" CornerRadius="7" Background="{DynamicResource AppAccentBrush}">
-                                <TextBlock Text="&#xE8D7;" FontFamily="Segoe Fluent Icons" Foreground="White" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Border Width="40" Height="40" CornerRadius="8" Background="{DynamicResource AppWarmSurfaceBrush}">
+                                <Image Source="/PasswordAssistant;component/Assets/PasswordAssistant.png" Stretch="UniformToFill" />
                             </Border>
-                            <TextBlock Text="密码助手" FontSize="21" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="密码助手" FontSize="21" FontWeight="SemiBold" Margin="11,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                         <Button Style="{StaticResource PrimaryButtonStyle}" Content="&#xE710;  手动新增" FontFamily="Segoe UI, Segoe Fluent Icons" HorizontalContentAlignment="Left" Margin="0,0,0,8" Click="OnAddClick" />
                         <Button Style="{StaticResource NavButtonStyle}" Content="&#xE8B7;  截图识别" FontFamily="Segoe UI, Segoe Fluent Icons" Margin="0,0,0,4" Click="OnCaptureClick" />
                         <Button Style="{StaticResource NavButtonStyle}" Content="&#xE8B5;  粘贴图片" FontFamily="Segoe UI, Segoe Fluent Icons" Margin="0,0,0,4" Click="OnPasteImageClick" />
+                        <Button Style="{StaticResource NavButtonStyle}" Content="&#xE774;  浏览器导入" FontFamily="Segoe UI, Segoe Fluent Icons" Margin="0,0,0,4" Click="OnBrowserImportClick" />
                         <Button Style="{StaticResource NavButtonStyle}" Content="&#xE713;  AI 与应用设置" FontFamily="Segoe UI, Segoe Fluent Icons" Margin="0,0,0,4" Click="OnSettingsClick" />
                         <Separator Margin="8,14" Background="{DynamicResource AppBorderBrush}" />
                         <Button Style="{StaticResource NavButtonStyle}" Content="&#xE74E;  导出备份" FontFamily="Segoe UI, Segoe Fluent Icons" Margin="0,0,0,4" Click="OnBackupClick" />
@@ -162,8 +163,8 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Border Width="46" Height="46" CornerRadius="8" Background="#E6F0FF" HorizontalAlignment="Center">
-                        <TextBlock Text="&#xE72E;" FontFamily="Segoe Fluent Icons" Foreground="{DynamicResource AppAccentBrush}" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Border Width="58" Height="58" CornerRadius="12" Background="{DynamicResource AppWarmSurfaceBrush}" HorizontalAlignment="Center">
+                        <Image Source="/PasswordAssistant;component/Assets/PasswordAssistant.png" Stretch="UniformToFill" />
                     </Border>
                     <TextBlock x:Name="LockTitle" Grid.Row="1" Text="解锁保险库" FontSize="25" FontWeight="SemiBold" Margin="0,14,0,0" HorizontalAlignment="Center" />
                     <TextBlock x:Name="LockSubtitle" Grid.Row="2" Text="输入主密码" Foreground="{DynamicResource AppMutedTextBrush}" Margin="0,6,0,20" HorizontalAlignment="Center" />
@@ -181,6 +182,7 @@
                     </StackPanel>
                     <StackPanel Grid.Row="6" Margin="0,14,0,0">
                         <Button x:Name="UnlockButton" Style="{StaticResource PrimaryButtonStyle}" Content="解锁" IsDefault="True" Click="OnUnlockClick" />
+                        <Button x:Name="WindowsHelloUnlockButton" Content="使用 Windows Hello / PIN 解锁" Margin="0,8,0,0" Visibility="Collapsed" Click="OnWindowsHelloUnlockClick" />
                         <Button x:Name="LockedRestoreButton" Content="从备份恢复" Margin="0,8,0,0" Click="OnLockedRestoreClick" />
                         <TextBlock x:Name="NoRecoveryText" Text="主密码无法找回，请妥善保管。" Foreground="{DynamicResource AppMutedTextBrush}" FontSize="12" Margin="0,12,0,0" HorizontalAlignment="Center" />
                     </StackPanel>

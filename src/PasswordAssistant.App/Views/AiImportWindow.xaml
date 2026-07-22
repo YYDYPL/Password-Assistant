@@ -55,10 +55,16 @@
                     <TextBlock Text="名称" VerticalAlignment="Center" Margin="0,0,10,10" />
                     <TextBox x:Name="ServiceNameBox" Grid.Column="1" Margin="0,0,0,10" />
                     <TextBlock Grid.Row="1" Text="类型" VerticalAlignment="Center" Margin="0,0,10,10" />
-                    <ComboBox x:Name="KindBox" Grid.Row="1" Grid.Column="1" Margin="0,0,0,10" SelectedIndex="2">
-                        <ComboBoxItem Content="网站" Tag="Website" />
-                        <ComboBoxItem Content="应用" Tag="Application" />
-                        <ComboBoxItem Content="其他" Tag="Other" />
+                    <ComboBox x:Name="KindBox"
+                              Grid.Row="1"
+                              Grid.Column="1"
+                              Margin="0,0,0,10"
+                              SelectedValuePath="Value">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Label}" Foreground="{DynamicResource AppTextBrush}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
                     </ComboBox>
                     <TextBlock Grid.Row="2" Text="网址或应用" VerticalAlignment="Center" Margin="0,0,10,10" />
                     <TextBox x:Name="TargetBox" Grid.Row="2" Grid.Column="1" Margin="0,0,0,10" />

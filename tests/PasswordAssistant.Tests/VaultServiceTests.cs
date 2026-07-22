@@ -50,6 +50,17 @@ public sealed class VaultServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task VerifyMasterPassword_ChecksPasswordWithoutChangingUnlockState()
+    {
+        var (vault, _) = CreateVault();
+        await vault.InitializeAsync(MasterPassword);
+
+        Assert.True(await vault.VerifyMasterPasswordAsync(MasterPassword));
+        Assert.False(await vault.VerifyMasterPasswordAsync("Wrong-Password-000"));
+        Assert.True(vault.IsUnlocked);
+    }
+
+    [Fact]
     public async Task Unlock_RejectsTamperedRecordAsIntegrityFailure()
     {
         var (vault, path) = CreateVault();
