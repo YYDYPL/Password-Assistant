@@ -1,0 +1,106 @@
+<Window x:Class="PasswordAssistant.App.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="设置"
+        Width="660"
+        Height="720"
+        MinWidth="580"
+        MinHeight="620"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Loaded="OnLoaded">
+    <Grid Margin="26,22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock Text="设置" FontSize="23" FontWeight="SemiBold" />
+        <ScrollViewer Grid.Row="1" Margin="0,18,0,18" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="AI 识别" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12" />
+                <TextBlock Text="完整接口地址" />
+                <TextBox x:Name="EndpointBox" Margin="0,5,0,12" Text="https://api.openai.com/v1/chat/completions" />
+                <TextBlock Text="模型" />
+                <TextBox x:Name="ModelBox" Margin="0,5,0,12" Text="gpt-4.1-mini" />
+                <TextBlock Text="API Key" />
+                <Grid Margin="0,5,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <PasswordBox x:Name="ApiKeyBox" PasswordChanged="OnApiKeyPasswordChanged" />
+                    <TextBox x:Name="VisibleApiKeyBox" Visibility="Collapsed" TextChanged="OnVisibleApiKeyChanged" />
+                    <ToggleButton Grid.Column="1" Style="{StaticResource IconToggleButtonStyle}" Margin="6,0,0,0" Content="&#xE7B3;" ToolTip="显示或隐藏 API Key" Checked="OnRevealApiKeyChecked" Unchecked="OnRevealApiKeyUnchecked" />
+                </Grid>
+                <TextBlock Text="超时（秒）" />
+                <TextBox x:Name="TimeoutBox" Margin="0,5,0,12" Text="45" />
+                <CheckBox x:Name="CloudConsentBox" Content="我了解原始截图会发送给所配置的 AI 服务" Margin="0,2,0,12" />
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="测试连接" Width="100" Click="OnTestClick" />
+                    <Button Style="{StaticResource PrimaryButtonStyle}" Content="保存 AI 设置" Width="120" Margin="10,0,0,0" Click="OnSaveAiClick" />
+                </StackPanel>
+
+                <Separator Margin="0,22,0,18" />
+                <TextBlock Text="快捷键与锁定" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="190" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="快速搜索" VerticalAlignment="Center" Margin="0,0,10,10" />
+                    <TextBox x:Name="QuickHotkeyBox" Grid.Column="1" Margin="0,0,0,10" />
+                    <TextBlock Grid.Row="1" Text="截图识别" VerticalAlignment="Center" Margin="0,0,10,10" />
+                    <TextBox x:Name="CaptureHotkeyBox" Grid.Row="1" Grid.Column="1" Margin="0,0,0,10" />
+                    <TextBlock Grid.Row="2" Text="自动锁定（分钟，0 为关闭）" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    <TextBox x:Name="AutoLockBox" Grid.Row="2" Grid.Column="1" />
+                </Grid>
+                <Button Style="{StaticResource PrimaryButtonStyle}" Content="保存应用设置" Width="120" HorizontalAlignment="Left" Margin="0,12,0,0" Click="OnSaveAppClick" />
+
+                <Separator Margin="0,22,0,18" />
+                <TextBlock Text="主密码" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="190" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="当前主密码" VerticalAlignment="Center" Margin="0,0,10,10" />
+                    <Grid Grid.Column="1" Margin="0,0,0,10">
+                        <PasswordBox x:Name="OldPasswordBox" PasswordChanged="OnMasterPasswordChanged" />
+                        <TextBox x:Name="VisibleOldPasswordBox" Visibility="Collapsed" TextChanged="OnVisibleMasterPasswordChanged" />
+                    </Grid>
+                    <TextBlock Grid.Row="1" Text="新主密码" VerticalAlignment="Center" Margin="0,0,10,10" />
+                    <Grid Grid.Row="1" Grid.Column="1" Margin="0,0,0,10">
+                        <PasswordBox x:Name="NewPasswordBox" ToolTip="至少 12 个字符" PasswordChanged="OnMasterPasswordChanged" />
+                        <TextBox x:Name="VisibleNewPasswordBox" ToolTip="至少 12 个字符" Visibility="Collapsed" TextChanged="OnVisibleMasterPasswordChanged" />
+                    </Grid>
+                    <TextBlock Grid.Row="2" Text="再次输入新主密码" VerticalAlignment="Center" />
+                    <Grid Grid.Row="2" Grid.Column="1">
+                        <PasswordBox x:Name="ConfirmNewPasswordBox" PasswordChanged="OnMasterPasswordChanged" />
+                        <TextBox x:Name="VisibleConfirmNewPasswordBox" Visibility="Collapsed" TextChanged="OnVisibleMasterPasswordChanged" />
+                    </Grid>
+                </Grid>
+                <CheckBox x:Name="ShowMasterPasswordsBox" Content="显示主密码" Margin="192,10,0,10" Checked="OnShowMasterPasswordsChanged" Unchecked="OnShowMasterPasswordsChanged" />
+                <Button Style="{StaticResource PrimaryButtonStyle}" Content="更改主密码" Width="120" HorizontalAlignment="Left" Margin="190,0,0,0" Click="OnChangePasswordClick" />
+            </StackPanel>
+        </ScrollViewer>
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="StatusText" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Content="关闭" Width="86" IsCancel="True" />
+        </Grid>
+    </Grid>
+</Window>

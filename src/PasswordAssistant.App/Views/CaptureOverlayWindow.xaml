@@ -1,0 +1,33 @@
+<Window x:Class="PasswordAssistant.App.Views.CaptureOverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        Cursor="Cross"
+        Background="#55000000"
+        PreviewKeyDown="OnPreviewKeyDown"
+        MouseLeftButtonDown="OnMouseLeftButtonDown"
+        MouseMove="OnMouseMove"
+        MouseLeftButtonUp="OnMouseLeftButtonUp">
+    <Grid>
+        <Image x:Name="DesktopImage" Stretch="Fill" />
+        <Border Background="#44000000" />
+        <Canvas IsHitTestVisible="False">
+            <Rectangle x:Name="SelectionRectangle"
+                       Visibility="Collapsed"
+                       Stroke="#2E7DFF"
+                       StrokeThickness="2"
+                       Fill="#22FFFFFF" />
+        </Canvas>
+        <Border HorizontalAlignment="Center"
+                VerticalAlignment="Top"
+                Margin="0,24,0,0"
+                Padding="14,8"
+                CornerRadius="6"
+                Background="#DD171A1F">
+            <TextBlock Foreground="White" Text="拖动选择凭据区域，Esc 取消" />
+        </Border>
+    </Grid>
+</Window>
