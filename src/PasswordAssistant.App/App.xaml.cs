@@ -11,6 +11,7 @@ public partial class App : System.Windows.Application
     private TrayIconService? _tray;
     private VaultService? _vault;
     private SecureClipboardService? _clipboard;
+    private WebsiteIconService? _websiteIcons;
 
     protected override async void OnStartup(StartupEventArgs eventArgs)
     {
@@ -31,6 +32,7 @@ public partial class App : System.Windows.Application
         var database = new VaultDatabase(Path.Combine(dataDirectory, "vault.db"));
         _vault = new VaultService(database, new CryptoService());
         _clipboard = new SecureClipboardService(Dispatcher);
+        _websiteIcons = new WebsiteIconService();
         var appSettings = new ApplicationSettingsService(Path.Combine(dataDirectory, "app-settings.json"));
         var windowsHello = new WindowsHelloService(Path.Combine(dataDirectory, "windows-hello.dat"));
         var window = new MainWindow(
@@ -42,7 +44,8 @@ public partial class App : System.Windows.Application
             appSettings,
             new GlobalHotkeyService(),
             windowsHello,
-            new BrowserCsvImportService());
+            new BrowserCsvImportService(),
+            _websiteIcons);
         MainWindow = window;
 
         _singleInstance.ActivationRequested += (_, _) => Dispatcher.Invoke(window.ShowAndActivate);
@@ -65,6 +68,7 @@ public partial class App : System.Windows.Application
     {
         _tray?.Dispose();
         _clipboard?.Dispose();
+        _websiteIcons?.Dispose();
         _vault?.Dispose();
         _singleInstance?.Dispose();
         base.OnExit(eventArgs);

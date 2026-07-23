@@ -1,14 +1,14 @@
 #ifndef MyAppVersion
-  #define MyAppVersion "0.2.0"
+  #define MyAppVersion "0.3.0"
 #endif
 
 [Setup]
 AppId={{2B22D91D-6E48-48A6-AAB9-E3F774C73E20}
-AppName=密码助手
+AppName=怪兽密码助手
 AppVersion={#MyAppVersion}
 AppPublisher=Password Assistant
 DefaultDirName={localappdata}\Programs\PasswordAssistant
-DefaultGroupName=密码助手
+DefaultGroupName=怪兽密码助手
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -29,8 +29,8 @@ Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: 
 Source: "..\artifacts\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\密码助手"; Filename: "{app}\PasswordAssistant.exe"
-Name: "{autodesktop}\密码助手"; Filename: "{app}\PasswordAssistant.exe"; Tasks: desktopicon
+Name: "{group}\怪兽密码助手"; Filename: "{app}\PasswordAssistant.exe"
+Name: "{autodesktop}\怪兽密码助手"; Filename: "{app}\PasswordAssistant.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\PasswordAssistant.exe"; Description: "启动密码助手"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\PasswordAssistant.exe"; Description: "启动怪兽密码助手"; Flags: nowait postinstall skipifsilent

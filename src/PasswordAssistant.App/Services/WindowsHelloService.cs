@@ -49,7 +49,7 @@ public sealed class WindowsHelloService(string credentialPath) : IWindowsHelloSe
     public async Task EnableAsync(string masterPassword)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(masterPassword);
-        var verification = await UserConsentVerifier.RequestVerificationAsync("启用密码助手的 Windows Hello / PIN 解锁");
+        var verification = await UserConsentVerifier.RequestVerificationAsync("启用怪兽密码助手的 Windows Hello / PIN 解锁");
         if (verification != UserConsentVerificationResult.Verified)
         {
             throw new InvalidOperationException(ToMessage(verification));
@@ -98,7 +98,7 @@ public sealed class WindowsHelloService(string credentialPath) : IWindowsHelloSe
             return new(WindowsHelloCredentialStatus.Unavailable, Message: "此电脑尚未配置可用的 Windows Hello 或 PIN。");
         }
 
-        var verification = await UserConsentVerifier.RequestVerificationAsync("解锁密码助手");
+        var verification = await UserConsentVerifier.RequestVerificationAsync("解锁怪兽密码助手");
         if (verification != UserConsentVerificationResult.Verified)
         {
             var status = verification == UserConsentVerificationResult.Canceled

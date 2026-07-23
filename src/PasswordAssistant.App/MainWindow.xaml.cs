@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -42,7 +43,8 @@ public partial class MainWindow : Window
         ApplicationSettingsService settingsService,
         GlobalHotkeyService hotkeys,
         IWindowsHelloService windowsHello,
-        IBrowserCsvImportService browserImport)
+        IBrowserCsvImportService browserImport,
+        IWebsiteIconService websiteIcons)
     {
         InitializeComponent();
         _vault = vault;
@@ -55,7 +57,7 @@ public partial class MainWindow : Window
         _windowsHello = windowsHello;
         _browserImport = browserImport;
         _settings = settingsService.Load();
-        _viewModel = new MainViewModel(vault, search);
+        _viewModel = new MainViewModel(vault, search, websiteIcons);
         DataContext = _viewModel;
         _vault.StateChanged += OnVaultStateChanged;
         _hotkeys.QuickSearchRequested += (_, _) => Dispatcher.Invoke(ShowQuickSearch);
@@ -267,6 +269,36 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             ShowError(exception.Message);
+        }
+    }
+
+    private void OnCategoryClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if ((sender as FrameworkElement)?.Tag is CredentialKind kind)
+        {
+            _viewModel.SelectKind(kind);
+        }
+    }
+
+    private async void OnOpenWebsiteClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if ((sender as FrameworkElement)?.Tag is not CredentialListItemViewModel item ||
+            !item.IsWebsite ||
+            !WebsiteLink.TryNormalize(item.Record.Metadata.Target, out var website))
+        {
+            ShowError("这条网站地址无效，无法在浏览器中打开。");
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(website.AbsoluteUri) { UseShellExecute = true });
+            await _vault.MarkUsedAsync(item.Record.Id);
+            SetStatus("已在默认浏览器中打开网站。 ");
+        }
+        catch (Exception exception)
+        {
+            ShowError($"无法打开网站：{exception.Message}");
         }
     }
 
@@ -529,7 +561,7 @@ public partial class MainWindow : Window
         var dialog = new SaveFileDialog
         {
             Title = "导出加密备份",
-            Filter = "密码助手备份 (*.pavault)|*.pavault",
+            Filter = "怪兽密码助手备份 (*.pavault)|*.pavault",
             DefaultExt = ".pavault",
             AddExtension = true,
             FileName = $"PasswordAssistant-{DateTime.Now:yyyyMMdd-HHmm}.pavault"
@@ -551,7 +583,7 @@ public partial class MainWindow : Window
 
     private async Task RestoreFromDialogAsync()
     {
-        var fileDialog = new OpenFileDialog { Title = "选择加密备份", Filter = "密码助手备份 (*.pavault)|*.pavault" };
+        var fileDialog = new OpenFileDialog { Title = "选择加密备份", Filter = "怪兽密码助手备份 (*.pavault)|*.pavault" };
         if (fileDialog.ShowDialog(this) != true) return;
         var passwordDialog = new PasswordPromptWindow("输入备份的主密码") { Owner = this };
         if (passwordDialog.ShowDialog() != true) return;
@@ -728,7 +760,7 @@ public partial class MainWindow : Window
     private void ShowError(string message)
     {
         _viewModel.StatusText = message;
-        MessageBox.Show(this, message, "密码助手", MessageBoxButton.OK, MessageBoxImage.Error);
+        MessageBox.Show(this, message, "怪兽密码助手", MessageBoxButton.OK, MessageBoxImage.Error);
     }
 
     private void OnClosing(object? sender, CancelEventArgs eventArgs)

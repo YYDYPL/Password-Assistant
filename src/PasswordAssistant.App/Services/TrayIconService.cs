@@ -11,7 +11,7 @@ public sealed class TrayIconService : IDisposable
     public TrayIconService(Action show, Action lockVault, Action exit)
     {
         var menu = new WinForms.ContextMenuStrip();
-        menu.Items.Add("打开密码助手", null, (_, _) => show());
+        menu.Items.Add("打开怪兽密码助手", null, (_, _) => show());
         menu.Items.Add("锁定保险库", null, (_, _) => lockVault());
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add("退出", null, (_, _) => exit());
@@ -20,7 +20,7 @@ public sealed class TrayIconService : IDisposable
             : (Icon)SystemIcons.Shield.Clone();
         _notifyIcon = new WinForms.NotifyIcon
         {
-            Text = "密码助手",
+            Text = "怪兽密码助手",
             Icon = _icon,
             Visible = true,
             ContextMenuStrip = menu

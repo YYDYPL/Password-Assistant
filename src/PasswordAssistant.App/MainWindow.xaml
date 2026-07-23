@@ -3,8 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:models="clr-namespace:PasswordAssistant.App.Models"
         mc:Ignorable="d"
-        Title="密码助手"
+        Title="怪兽密码助手"
         Width="1080"
         Height="720"
         MinWidth="860"
@@ -32,7 +33,7 @@
                             <Border Width="40" Height="40" CornerRadius="8" Background="{DynamicResource AppWarmSurfaceBrush}">
                                 <Image Source="/PasswordAssistant;component/Assets/PasswordAssistant.png" Stretch="UniformToFill" />
                             </Border>
-                            <TextBlock Text="密码助手" FontSize="21" FontWeight="SemiBold" Margin="11,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="怪兽密码助手" FontSize="21" FontWeight="SemiBold" Margin="11,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                         <Button Style="{StaticResource PrimaryButtonStyle}" Content="&#xE710;  手动新增" FontFamily="Segoe UI, Segoe Fluent Icons" HorizontalContentAlignment="Left" Margin="0,0,0,8" Click="OnAddClick" />
                         <Button Style="{StaticResource NavButtonStyle}" Content="&#xE8B7;  截图识别" FontFamily="Segoe UI, Segoe Fluent Icons" Margin="0,0,0,4" Click="OnCaptureClick" />
@@ -51,6 +52,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
@@ -61,10 +63,33 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="凭据" FontSize="24" FontWeight="SemiBold" />
-                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Foreground="{DynamicResource AppMutedTextBrush}" Text="{Binding TotalCount, StringFormat={}{0} 条}" />
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Foreground="{DynamicResource AppMutedTextBrush}" Text="{Binding TotalCount, StringFormat=当前分类 {0} 条}" />
                 </Grid>
 
-                <Grid Grid.Row="1" Margin="0,0,0,16">
+                <Border Grid.Row="1" Background="#EAF0F6" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1" CornerRadius="7" Padding="3" HorizontalAlignment="Left" Margin="0,0,0,14">
+                    <StackPanel Orientation="Horizontal">
+                        <ToggleButton Style="{StaticResource CategoryToggleButtonStyle}"
+                                      Content="&#xE774;  网站"
+                                      FontFamily="Segoe UI, Segoe Fluent Icons"
+                                      IsChecked="{Binding IsWebsiteSelected, Mode=OneWay}"
+                                      Tag="{x:Static models:CredentialKind.Website}"
+                                      Click="OnCategoryClick" />
+                        <ToggleButton Style="{StaticResource CategoryToggleButtonStyle}"
+                                      Content="&#xE950;  应用"
+                                      FontFamily="Segoe UI, Segoe Fluent Icons"
+                                      IsChecked="{Binding IsApplicationSelected, Mode=OneWay}"
+                                      Tag="{x:Static models:CredentialKind.Application}"
+                                      Click="OnCategoryClick" />
+                        <ToggleButton Style="{StaticResource CategoryToggleButtonStyle}"
+                                      Content="&#xE72E;  其他"
+                                      FontFamily="Segoe UI, Segoe Fluent Icons"
+                                      IsChecked="{Binding IsOtherSelected, Mode=OneWay}"
+                                      Tag="{x:Static models:CredentialKind.Other}"
+                                      Click="OnCategoryClick" />
+                    </StackPanel>
+                </Border>
+
+                <Grid Grid.Row="2" Margin="0,0,0,16">
                     <TextBox x:Name="SearchBox"
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                              FontSize="15"
@@ -73,7 +98,7 @@
                     <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons" Foreground="{DynamicResource AppMutedTextBrush}" FontSize="15" Margin="12,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left" IsHitTestVisible="False" />
                 </Grid>
 
-                <Grid Grid.Row="2">
+                <Grid Grid.Row="3">
                     <ListBox x:Name="CredentialList"
                              ItemsSource="{Binding VisibleRecords}"
                              SelectedItem="{Binding SelectedRecord}"
@@ -98,14 +123,92 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <Border Width="34" Height="34" CornerRadius="6" Background="#E6F0FF" VerticalAlignment="Center">
-                                            <TextBlock Text="&#xE72E;" FontFamily="Segoe Fluent Icons" Foreground="{DynamicResource AppAccentBrush}" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <Border Width="34" Height="34" CornerRadius="6" Background="{Binding IconBackground}" VerticalAlignment="Center">
+                                            <Grid>
+                                                <Image Source="{Binding WebsiteIcon}" Width="22" Height="22" Stretch="Uniform">
+                                                    <Image.Style>
+                                                        <Style TargetType="Image">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding HasWebsiteIcon}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Image.Style>
+                                                </Image>
+                                                <TextBlock Text="{Binding KindGlyph}" FontFamily="Segoe Fluent Icons" Foreground="{Binding IconForeground}" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding HasWebsiteIcon}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Grid>
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="10,0,12,0">
                                             <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Foreground="{DynamicResource AppMutedTextBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis">
-                                                <Run Text="{Binding Record.Metadata.Username}" /><Run Text="  ·  " /><Run Text="{Binding Record.Metadata.Target}" />
-                                            </TextBlock>
+                                            <Grid Margin="0,2,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Record.Metadata.Username}" Foreground="{DynamicResource AppMutedTextBrush}" TextTrimming="CharacterEllipsis" MaxWidth="180">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding HasUsername}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <TextBlock Grid.Column="1" Text="  ·  " Foreground="{DynamicResource AppMutedTextBrush}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding ShowMetadataSeparator}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <Button Grid.Column="2" Tag="{Binding}" ToolTip="在默认浏览器中打开" Click="OnOpenWebsiteClick">
+                                                    <Button.Style>
+                                                        <Style TargetType="Button" BasedOn="{StaticResource LinkButtonStyle}">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding CanOpenWebsite}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Button.Style>
+                                                    <TextBlock Text="{Binding Record.Metadata.Target}" TextTrimming="CharacterEllipsis" />
+                                                </Button>
+                                                <TextBlock Grid.Column="2" Text="{Binding Record.Metadata.Target}" Foreground="{DynamicResource AppMutedTextBrush}" TextTrimming="CharacterEllipsis">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding ShowPlainTarget}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Grid>
                                             <TextBlock Text="{Binding PasswordText}" FontFamily="Cascadia Mono, Consolas" Foreground="{DynamicResource AppSuccessBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -132,11 +235,11 @@
                             </Style>
                         </StackPanel.Style>
                         <TextBlock Text="&#xE8D7;" FontFamily="Segoe Fluent Icons" FontSize="36" Foreground="#A6B1BE" HorizontalAlignment="Center" />
-                        <TextBlock Text="还没有匹配的凭据" Margin="0,10,0,0" Foreground="{DynamicResource AppMutedTextBrush}" FontSize="15" />
+                        <TextBlock Text="此分类还没有匹配的凭据" Margin="0,10,0,0" Foreground="{DynamicResource AppMutedTextBrush}" FontSize="15" />
                     </StackPanel>
                 </Grid>
 
-                <Grid Grid.Row="3" Margin="0,10,0,0">
+                <Grid Grid.Row="4" Margin="0,10,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />

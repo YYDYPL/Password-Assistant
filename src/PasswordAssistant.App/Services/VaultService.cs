@@ -343,7 +343,7 @@ public sealed class VaultService(VaultDatabase database, CryptoService crypto) :
         }
         catch (Microsoft.Data.Sqlite.SqliteException exception)
         {
-            throw new InvalidDataException("所选文件不是有效的密码助手备份。", exception);
+            throw new InvalidDataException("所选文件不是有效的怪兽密码助手备份。", exception);
         }
 
         var wrappingKey = crypto.DeriveKey(password, header.Salt, header.OpsLimit, header.MemLimit);
